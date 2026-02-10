@@ -1,0 +1,25 @@
+# Claude Issue Watcher Configuration
+# Copy this file to ~/.claude-issue-watcher/config and fill in your values.
+
+# GitHub repository in owner/repo format (required)
+REPO=""
+
+# GitHub username or bot account to watch for assigned issues (required)
+ASSIGNEE=""
+
+# Absolute path to the main project git repository (required)
+PROJECT_ROOT=""
+
+# Absolute path where the git worktree will be created (required)
+# This directory is created automatically on first run.
+WORKTREE_PATH=""
+
+# Branch name used for the worktree's base checkout (required)
+# This is the local branch name for the worktree — issue branches are created from it.
+WORKTREE_BRANCH=""
+
+# Maximum number of agentic turns per issue (optional, default: 50)
+# CLAUDE_MAX_TURNS=50
+
+# Maximum budget in USD per issue (optional, default: 5)
+# CLAUDE_MAX_BUDGET_USD=5

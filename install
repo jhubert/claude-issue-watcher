@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Claude Issue Watcher — Installer
+# Sets up state directory, config, env, and systemd units.
+
+REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
+STATE_DIR="$HOME/.claude-issue-watcher"
+SYSTEMD_DIR="$HOME/.config/systemd/user"
+
+echo "Installing claude-issue-watcher..."
+echo "  Repo:      $REPO_ROOT"
+echo "  State dir: $STATE_DIR"
+echo ""
+
+# 1. Create state directory structure
+mkdir -p "$STATE_DIR/logs"
+touch "$STATE_DIR/processed"
+echo "Created state directory at $STATE_DIR"
+
+# 2. Copy config template if not present
+if [ ! -f "$STATE_DIR/config" ]; then
+  cp "$REPO_ROOT/config.example" "$STATE_DIR/config"
+  echo "Created $STATE_DIR/config from template — edit it with your values."
+else
+  echo "Config already exists at $STATE_DIR/config (not overwritten)."
+fi
+
+# 3. Create env file with placeholder if not present
+if [ ! -f "$STATE_DIR/env" ]; then
+  cat > "$STATE_DIR/env" <<'EOF'
+GITHUB_TOKEN=
+EOF
+  echo "Created $STATE_DIR/env — add your GITHUB_TOKEN."
+else
+  echo "Env file already exists at $STATE_DIR/env (not overwritten)."
+fi
+
+# 4. Write systemd service unit
+mkdir -p "$SYSTEMD_DIR"
+
+cat > "$SYSTEMD_DIR/claude-issue-watcher.service" <<EOF
+[Unit]
+Description=Claude Code GitHub Issue Watcher
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=$REPO_ROOT/bin/issue-watcher
+WorkingDirectory=$REPO_ROOT
+Environment=HOME=$HOME
+Environment=PATH=$HOME/.local/bin:$HOME/.npm-global/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=$STATE_DIR/env
+EOF
+
+echo "Wrote $SYSTEMD_DIR/claude-issue-watcher.service"
+
+# 5. Write systemd timer unit
+cat > "$SYSTEMD_DIR/claude-issue-watcher.timer" <<'EOF'
+[Unit]
+Description=Poll GitHub issues every 5 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
+EOF
+
+echo "Wrote $SYSTEMD_DIR/claude-issue-watcher.timer"
+
+# 6. Reload systemd
+systemctl --user daemon-reload
+echo "Reloaded systemd user daemon."
+
+echo ""
+echo "=== Installation complete ==="
+echo ""
+echo "Next steps:"
+echo "  1. Edit $STATE_DIR/config with your project values"
+echo "  2. Edit $STATE_DIR/env and set GITHUB_TOKEN"
+echo "  3. Enable and start the timer:"
+echo "       systemctl --user enable --now claude-issue-watcher.timer"
+echo "  4. Check status:"
+echo "       systemctl --user status claude-issue-watcher.timer"
+echo "       systemctl --user status claude-issue-watcher.service"
+echo ""
+echo "To run manually:"
+echo "  $REPO_ROOT/bin/issue-watcher"
