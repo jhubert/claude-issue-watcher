@@ -18,8 +18,8 @@ WORKTREE_PATH=""
 # This is the local branch name for the worktree — issue branches are created from it.
 WORKTREE_BRANCH=""
 
-# Maximum number of agentic turns per issue (optional, default: 50)
-# CLAUDE_MAX_TURNS=50
+# Maximum number of agentic turns per issue (optional, default: 200)
+# CLAUDE_MAX_TURNS=200
 
-# Maximum budget in USD per issue (optional, default: 5)
-# CLAUDE_MAX_BUDGET_USD=5
+# Maximum budget in USD per issue (optional, default: 15)
+# CLAUDE_MAX_BUDGET_USD=15
