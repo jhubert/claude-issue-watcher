@@ -60,6 +60,22 @@ setup_worktree() {
     echo "Creating worktree at $WORKTREE_PATH..."
     git -C "$PROJECT_ROOT" worktree add -b "$WORKTREE_BRANCH" "$WORKTREE_PATH" origin/main
   fi
+
+  # Symlink memory so Claude in the worktree shares the main repo's accumulated memory
+  local main_memory_dir="$HOME/.claude/projects/-srv-boardwise-boardwise-rails/memory"
+  local worktree_memory_dir="$HOME/.claude/projects/-srv-boardwise-rails-issues/memory"
+  if [ -d "$main_memory_dir" ] && [ ! -L "$worktree_memory_dir" ]; then
+    rm -rf "$worktree_memory_dir"
+    mkdir -p "$(dirname "$worktree_memory_dir")"
+    ln -s "$main_memory_dir" "$worktree_memory_dir"
+    echo "Symlinked worktree memory to main repo memory"
+  fi
+
+  # Copy .claude/CLAUDE.md from main repo (local instructions, not tracked in git)
+  if [ -f "$PROJECT_ROOT/.claude/CLAUDE.md" ]; then
+    mkdir -p "$WORKTREE_PATH/.claude"
+    cp "$PROJECT_ROOT/.claude/CLAUDE.md" "$WORKTREE_PATH/.claude/CLAUDE.md"
+  fi
 }
 
 # Check if an issue has already been processed
@@ -119,6 +135,10 @@ $(printf '%s' "$issue_body")
 
 You are on branch \`${branch}\`. Follow all project conventions in CLAUDE.md.
 
+IMPORTANT: Do NOT enter plan mode. Implement directly. There is no human to review a plan.
+
+Before starting, read \`file_context.md\` in the project root to understand the full model/controller/policy landscape.
+
 Complete these steps in order:
 
 1. **Understand the issue.** Read relevant source files and tests before writing any code.
@@ -141,7 +161,9 @@ PROMPT_EOF
   claude -p "$(cat "$prompt_file")" \
     --dangerously-skip-permissions \
     --max-turns "$CLAUDE_MAX_TURNS" \
-    --max-budget-usd "$CLAUDE_MAX_BUDGET_USD" 2>&1 | tee "$log_file" || claude_exit=$?
+    --max-budget-usd "$CLAUDE_MAX_BUDGET_USD" \
+    --append-system-prompt "You are running in non-interactive mode. Do NOT enter plan mode or ask for review — there is no human to respond. Implement the solution directly: read code, write code, run tests, commit, push, create PR. If something is unclear, make the best judgment call and document your assumptions in the PR description." \
+    2>&1 | tee "$log_file" || claude_exit=$?
 
   rm -f "$prompt_file"
 
